@@ -49,8 +49,6 @@ Crée
 
 
 
-
-
 ## Data generation
 
 ### IMF data (YYYY >= 1948 up to 2025) (Youssef)
@@ -63,7 +61,7 @@ external data/DoT Direction of Trade (IMF)/dataset_2026-09-10T10_46_06.578468509
 
 ### Before gravity (Paul) (YYYY < 1939, from 1833)
 
-Salut, j'avais zappé que tu as besoin de la base de données SQLite Ricardo... Elle est un peu relou a construire. Je oeux lancer le script ce matin et t'envoyer un lien vers le fichier SQLite. Je te dis quand c'est fait. 
+Salut, j'avais zappé que tu as besoin de la base de données SQLite Ricardo... Elle est un peu relou a construire. Je peux lancer le script ce matin et t'envoyer un lien vers le fichier SQLite. Je te dis quand c'est fait. 
 la base sqlite est là : https://nextcloud.ouestware.com/s/sEMXMAn8TYPp2X4
 
 dans scripts/src/configuration.json il ya une variable "parthToRICardoData" qui indique où le script va chercher la base
@@ -95,9 +93,6 @@ Youssef has a general script for « his » controls: `scripts/Ghallada/Variabl
 
 Utilise `data/trade_flows_before_gravity_`CafFob'_`year'.csv/dta’ et external data/BlocselonAN.csv"
 Extraction des entités, et genère une matrice carré puis faire les contrôles.
-
-
-
 
 
 #### Contiguité (Youssef)
@@ -175,13 +170,12 @@ Utilise `results/gravity/YYYY.csv` et `data/blocks/Intramax/paires_blocs_YYYY.cs
 #### Python (en second)
 cd ./code/src (cd ./scripts/src  ?)
 uv run signed_louvain.py
-#### Résultat (récupère aussi IntraMax)
 (c’est important d'être dans /src)
+#### Résultat (récupère aussi IntraMax)
+
 Crée `results/communities/gph_blocks_by_year/YYYY.csv’ (ie index des blocs)
 `results/communities/louvain/YYYY_gephi_lite.json’,
 `results/communities/louvain/YYYY.csv’
-
-
 
 
 
