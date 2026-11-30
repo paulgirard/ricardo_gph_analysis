@@ -78,8 +78,8 @@ export function assignTIBI(graph: DirectedGraph) {
       // case of isolated trade partners with only one edge
       // TIBI can't be calculated
       if (Xi === 0) return atts;
-      if (Xrj === 0 || Xr_i === 0 || XMij === Xi) TIBI = 1;
-      else if (XMij === 0) TIBI = -1;
+      if (XMij === 0) TIBI = -1;
+      else if (Xrj === 0 || Xr_i === 0 || XMij === Xi) TIBI = 1;
       else {
         // I1
         const I1 = XMij / Xi / (Xrj / Xr_i);
@@ -114,8 +114,8 @@ export function assignTIBI(graph: DirectedGraph) {
       // case of isolated trade partners with only one edge
       // TIBI can't be calculated
       if (Mj === 0) return atts;
-      if (Mir === 0 || M_rj === 0 || XMij === Mj) TIBI = 1;
-      else if (XMij === 0) TIBI = -1;
+      if (XMij === 0) TIBI = -1;
+      else if (Mir === 0 || M_rj === 0 || XMij === Mj) TIBI = 1;
       else {
         // I1. If Xrj = 0 => infinity
         const I1 = XMij / Mj / (Mir / M_rj);
