@@ -151,10 +151,6 @@ From ‘results/gravity/diag_gravity_XXXX.csv’, using ‘scripts/daudin/Pour g
 Cela donne des graphiques : `results/gravity/value_share_method.png' et `results/gravity/flows_share_method.png’
 
 
-
-
-
-
 ## Bloc generation
 ### Intramax  (Youssef)
 À partir de `results/gravity/gravity_XXXX.csv`
@@ -177,7 +173,7 @@ Crée `results/communities/gph_blocks_by_year/YYYY.csv’ (ie index des blocs)
 `results/communities/louvain/YYYY_gephi_lite.json’,
 `results/communities/louvain/YYYY.csv’
 
-
+ 
 
 Ce fichier comprend en fait tous les types de block (AN, Intramax, Louvain TIBI ajusté, Louvain TIBI signé) avec les valeurs avec la métrique
 + fichier avec modularité et nombre de blocs par année.
@@ -225,7 +221,7 @@ Produit : `results/bloc_study/intra_block_share.csv/dta` et
 Cartes avec `scripts/Ghallada/Map year.R`
 A partir de
 A partir de "external data/GeoPolHist_entities.csv"
-A partir de results/bloc_study/TIBI/paires/paires_yyyy.csv"
+A partir de « results/bloc_study/TIBI/paires/paires_yyyy.csv"
 
 Les leaders des blocs sont designés comme ceci suivant le classement des commerces totaux moyens sur la période
 en question (1833–1860; 1861–1913; 1914–1938; 1948–1990; 1991–2025)
@@ -275,8 +271,12 @@ Produit :"` results/block_study/shared_bloc_reg_`var_exp`.csv`"
 Et `results/block_study/shared_bloc_reg_`var_exp`.png`
 Et `results/block_study/shared_bloc_reg_`var_exp`_`class_type’.png`
 
+
+### Post-classification gravity
+`scripts/daudin/Post-classification gravity.do`
+
 ### Stat des marge extensive
-#### Creation of BestGuessBilTrade avec les les non-rapportés
+#### Creation of BestGuessBilTrade avec les non-rapportés
 Using `scripts/daudin/Pour BestGuessBilTrade.do` (stata) à partir de "results/gravity/gravity_year'.csv" Guillaume creates `results/extensive/BestGuessBilTrade_YYYY.csv/dta` and "results/extensive/BestGuessBilTrade.dta"
 #### par flows
 From : `results/BestGuessBilTrade_YYYY.csv`
