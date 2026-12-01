@@ -1,8 +1,7 @@
 rm(list = ls(all = TRUE))
 gc()
 library(dplyr); library(tidyr); library(ggplot2)
-
-setwd("~/Desktop/ricardo_gph_analysis")
+library(here)
 
 annees_all <- c(1833:1938, 1948:2025)
 
@@ -15,7 +14,7 @@ methodes <- c("blockTibi",
 series <- c("fob_source", "caf_target", "fob_target", "caf_source")
 
 # ---- table Anderson-Norheim ----
-BlocselonAN <- read.csv("external data/BlocselonAN.csv", stringsAsFactors = FALSE)
+BlocselonAN <- read.csv(here("external data", "BlocselonAN.csv"), stringsAsFactors = FALSE)
 region_map  <- BlocselonAN[, c("GPH_code", "region_AndersonNorheim")]
 region_map$GPH_code <- as.character(region_map$GPH_code)
 region_map$region_AndersonNorheim <- trimws(region_map$region_AndersonNorheim)
@@ -31,8 +30,8 @@ region_map <- region_map[!duplicated(region_map$GPH_code), ]
 #      caf_source : b -> a, declare par a (importateur)
 # ============================================================
 construire_paires <- function(year) {
-  f_bloc <- file.path("results/communities/gph_blocks_by_year", paste0(year, ".csv"))
-  f_grav <- file.path("results/gravity", paste0("gravity_", year, ".csv"))
+  f_bloc <- here("results", "communities", "gph_blocks_by_year", paste0(year, ".csv"))
+  f_grav <- here("results", "gravity", paste0("gravity_", year, ".csv"))
   if (!file.exists(f_bloc) || !file.exists(f_grav)) return(NULL)
   
   b <- read.csv(f_bloc, stringsAsFactors = FALSE)
@@ -157,7 +156,8 @@ calc_tibi <- function(d, methode, serie) {
 # ============================================================
 # 3. Boucle
 # ============================================================
-dir.create("results/bloc_study/TIBI/paires", recursive = TRUE, showWarnings = FALSE)
+dir_paires <- here("results", "bloc_study", "TIBI", "paires")
+dir.create(dir_paires, recursive = TRUE, showWarnings = FALSE)
 
 res <- list()
 
@@ -165,7 +165,7 @@ for (year in annees_all) {
   p <- construire_paires(year)
   if (is.null(p)) { message(year, " : fichier absent"); next }
   
-  write.csv(p, file.path("results/bloc_study/TIBI/paires", paste0("paires_", year, ".csv")),
+  write.csv(p, file.path(dir_paires, paste0("paires_", year, ".csv")),
             row.names = FALSE)
   
   for (m in methodes) for (s in series) {
@@ -180,7 +180,8 @@ for (year in annees_all) {
 }
 
 tibi <- bind_rows(res)
-write.csv(tibi, "results/bloc_study/TIBI/tibi_cinq_methodes_quatre_series.csv", row.names = FALSE)
+write.csv(tibi, here("results", "bloc_study", "TIBI", "tibi_cinq_methodes_quatre_series.csv"),
+          row.names = FALSE)
 
 # ============================================================
 # 4. Graphe
@@ -216,7 +217,7 @@ p_combine <- ggplot(tibi %>% complete(methode_lbl, serie, year = 1833:2025),
 
 print(p_combine)
 
-ggsave("results/bloc_study/TIBI/tibi_cinq_methodes_quatre_series.png",
+ggsave(here("results", "bloc_study", "TIBI", "tibi_cinq_methodes_quatre_series.png"),
        plot = p_combine, width = 12, height = 8, dpi = 150)
 
 
@@ -229,7 +230,8 @@ tibi_max <- tibi %>%
   slice_max(moyenne, n = 1, with_ties = FALSE) %>%
   ungroup()
 
-write.csv(tibi_max, "results/bloc_study/TIBI/tibi_max_quatre_series.csv", row.names = FALSE)
+write.csv(tibi_max, here("results", "bloc_study", "TIBI", "tibi_max_quatre_series.csv"),
+          row.names = FALSE)
 
 p_max <- ggplot(tibi_max %>% complete(methode_lbl, year = 1833:2025),
                 aes(year, moyenne, colour = methode_lbl)) +
@@ -253,5 +255,5 @@ p_max <- ggplot(tibi_max %>% complete(methode_lbl, year = 1833:2025),
 
 print(p_max)
 
-ggsave("results/bloc_study/TIBI/tibi_max_quatre_series.png",
+ggsave(here("results", "bloc_study", "TIBI", "tibi_max_quatre_series.png"),
        plot = p_max, width = 11, height = 6, dpi = 150)

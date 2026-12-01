@@ -1,8 +1,14 @@
 rm(list = ls(all = TRUE))
 gc()
-library(dplyr); library(tidyr); library(ggplot2); library(maps); library(magick); library(patchwork); library(ggrepel)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(maps)
+library(magick)
+library(patchwork)
+library(ggrepel)
+library(here)
 
-setwd("~/Desktop/ricardo_gph_analysis")
 
 annees_all <- c(1833:1938, 1948:2025)
 #annees_all <- 1900
@@ -16,7 +22,7 @@ methodes <- c(blockTibi = "LouvainTibi",
               blockAN = "AndersonNorheim")
 #methodes   <- c(blockIntraMax = "Intramax")
 monde <- map_data("world")
-coord <- read.csv("external data/GeoPolHist_entities.csv", stringsAsFactors = FALSE)
+coord <- read.csv(here("external data", "GeoPolHist_entities.csv"), stringsAsFactors = FALSE)
 coord <- coord[, c("GPH_code", "lat", "lng")]
 coord$GPH_code <- as.character(coord$GPH_code)
 
@@ -217,7 +223,7 @@ couleur_pays <- setNames(style$couleur, style$pays)
 forme_pays   <- setNames(style$forme,   style$pays)
 
 # ---- couleurs fixes pour les regions Anderson-Norheim ----
-BlocselonAN <- read.csv("external data/BlocselonAN.csv", stringsAsFactors = FALSE)
+BlocselonAN <- read.csv(here("external data", "BlocselonAN.csv"), stringsAsFactors = FALSE)
 regions_an  <- sort(unique(trimws(BlocselonAN$region_AndersonNorheim)))
 regions_an  <- regions_an[regions_an != "" & !is.na(regions_an)]
 print(regions_an)
@@ -258,7 +264,7 @@ vol_ref <- list()
 for (k in names(periodes)) {
   acc <- list()
   for (an in periodes[[k]]) {
-    f <- file.path("results/bloc_study/TIBI/paires", paste0("paires_", an, ".csv"))
+    f <- here("results", "bloc_study", "TIBI", "paires", paste0("paires_", an, ".csv"))
     if (!file.exists(f) || file.info(f)$size == 0) next
     acc[[as.character(an)]] <- volume_annee(read.csv(f, stringsAsFactors = FALSE))
   }
@@ -320,18 +326,19 @@ for (k in names(periodes)) {
 # 3. Cartes : une lecture par annee, cinq methodes dessus
 # ============================================================
 for (m in names(methodes)) {
-  dir.create(file.path("cartes", methodes[[m]]), recursive = TRUE, showWarnings = FALSE)
+    dir.create(here("cartes", methodes[[m]]), recursive = TRUE, showWarnings = FALSE)
 }
 
+
 for (year in annees_all) {
-  f <- file.path("results/bloc_study/TIBI/paires", paste0("paires_", year, ".csv"))
+  f <- here("results", "bloc_study", "TIBI", "paires", paste0("paires_", year, ".csv"))
   if (!file.exists(f) || file.info(f)$size == 0) next
   p <- read.csv(f, stringsAsFactors = FALSE)
   
   vol <- volume_annee(p)
   
   for (m in names(methodes)) {
-    dossier <- file.path("cartes", methodes[[m]])
+    dossier <- here("cartes", methodes[[m]])
     
     pb <- pays_bloc_annee(p, m, vol)
     if (nrow(pb) == 0) next
