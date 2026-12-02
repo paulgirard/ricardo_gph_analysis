@@ -11,7 +11,6 @@ library(here)
 
 
 library(dplyr); library(tidyr); library(ggplot2)
-setwd("~/Desktop/ricardo_gph_analysis")
 
 annees_all <- c(1833:1938, 1948:2025)
 methodes <- c("blockTibi",
@@ -24,8 +23,10 @@ paires_meth <- combn(methodes, 2, simplify = FALSE)
 
 res <- list()
 
+dir_paires <- here("results", "bloc_study", "TIBI", "paires")
+
 for (year in annees_all) {
-  f <- file.path("results/bloc_study/TIBI/paires", paste0("paires_", year, ".csv"))
+  f <- file.path(dir_paires, paste0("paires_", year, ".csv"))
   if (!file.exists(f) || file.info(f)$size == 0) next
   p <- read.csv(f, stringsAsFactors = FALSE)
   
@@ -44,8 +45,9 @@ for (year in annees_all) {
 }
 
 cor_blocs <- bind_rows(res)
-dir.create("results/bloc_study/correlations", recursive = TRUE, showWarnings = FALSE)
-write.csv(cor_blocs, "results/bloc_study/correlations/cor_entre_partitions.csv",
+dir_cor <- here("results", "bloc_study", "correlations")
+dir.create(dir_cor, recursive = TRUE, showWarnings = FALSE)
+write.csv(cor_blocs, file.path(dir_cor, "cor_entre_partitions.csv"),
           row.names = FALSE)
 
 # ---- graphe ----
@@ -75,5 +77,5 @@ p_cor <- ggplot(cor_blocs, aes(year, cor)) +
 
 print(p_cor)
 
-ggsave("results/bloc_study/correlations/cor_entre_partitions.png",
+ggsave(file.path(dir_cor, "cor_entre_partitions.png"),
        plot = p_cor, width = 11, height = 10, dpi = 150)

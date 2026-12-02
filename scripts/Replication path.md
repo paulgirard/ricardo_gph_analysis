@@ -209,7 +209,7 @@ Utilisant `results/communities/gph_blocks_by_year/YYYY.csv’ (ie index des bloc
 
 Graphiques pour les 5 méthodes de partition : `results/bloc_study/TIBI/tibi_max_quatre_series.png`, `results/bloc_study/TIBI/tibi_cinq_methodes_quatre_series.png`
 ### Corrélation (Youssef) (pas encore updaté)
-Corrélations avec `scripts/Ghallada/RegionalTradeintensityYear.R` (faire un script différent?)
+Corrélations avec `Correlationsblocs` (faire un script différent?)
 À partir de `results/communities/gph_blocks_by_year/YYYY.csv’
 Cela donne `results/communities/cor_intramax_louvain.csv, corr_intramax_louvain.png`
 ### Commerce intrabloc (Guillaume)
