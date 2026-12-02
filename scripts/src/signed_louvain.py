@@ -5,6 +5,7 @@ from os.path import exists, join
 import networkx
 import signed_louvain.community_detection as cd
 from signed_louvain import util
+from signed_louvain.community_detection import Status, check_random_state
 
 flow_file_headers = [
     "key",
@@ -40,6 +41,7 @@ flow_file_headers = [
 ]
 
 
+
 if __name__ == "__main__":
     # read undirected TIBI weighted networks
 
@@ -72,21 +74,40 @@ if __name__ == "__main__":
                         )
             # SIGNED-LOUVAIN
             posgraph, neggraph = util.build_subgraphs(graph, weight="TIBI")
-            print(sum_pos, sum_neg, sum_pos/sum_neg)
-            communities:dict= cd.best_partition(
+            print(f"sum_pos: {sum_pos}, sum_neg: {sum_neg}, weight : {-1 * sum_pos/sum_neg}")
+            # for resolution in (d/10 for d in range(5, 18)):
+            resolution = 1.2
+            results= cd.best_partition(
                     layers=[posgraph, neggraph],
                     layer_weights=[1 , -1 * sum_pos/sum_neg],
-                    resolutions=[1.2, 1.2],
+                    resolutions=[resolution, resolution],
                     masks=[False, True],
                     k=2,
                     initial_membership=None,
                     weight="TIBI",
                     random_state=42,
                     pass_max=40,
-                    return_dendogram=False,
+                    
                     silent=True,
                 )
+            communities = results["partition"]
+            # status = Status(
+            #     layers=[posgraph, neggraph],
+            #     layer_weights=[1 , -1 * sum_pos/sum_neg],
+            #     resolutions=[1, 1],
+            #     masks=[False, True],
+            #     k=2,
+            #     consider_empty_community=False,
+            #     random_state=check_random_state(42),
+            #     weight_label="TIBI",
+            # )
+            # status.init(part=communities)
+            # modularity = status.modularity()
+            communities_keys = set(c for _,c in communities.items())
+            print(f"{year} {len(communities_keys)} communities r:{resolution} m:{results['modularity']}")
+            
             missing_node_in_communities = [n for n in graph.nodes() if n not in communities]
+            
             if len(missing_node_in_communities)>0:
                 print(f"missing {missing_node_in_communities} in communities")
                 for n in missing_node_in_communities:
@@ -94,8 +115,6 @@ if __name__ == "__main__":
                         print("not in posgraph")
                     if not neggraph.has_node(n):
                         print("not in neggraph")
-            communities_keys = set(c for _,c in communities.items())
-            print(f"{year} {len(communities_keys)} communities")
             total_nodes =0
             nb_nodes_by_community = {}
             for k in communities_keys:
