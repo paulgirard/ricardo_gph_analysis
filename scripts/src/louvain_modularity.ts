@@ -41,6 +41,8 @@ type OkEdgeAttributes = {
   observedTradeValues: number[];
   maxObservedTradeValues: number;
   TIBI?: number;
+  TIBIRescale?: number;
+  status: "ok" | "missing";
 };
 type OkNodeAttributes = EntityNodeAttributes & {
   blockLouvainTibi: number;
@@ -273,6 +275,7 @@ years.forEach((year) => {
       undirectedGraph.addUndirectedEdgeWithKey(groupKey, sourceTarget[0], sourceTarget[1], {
         observedTradeValues: impExpCouple.map((e) => bilateralGraph.getEdgeAttribute(e, "value")),
         maxObservedTradeValues: max(impExpCouple.map((e) => bilateralGraph.getEdgeAttribute(e, "value"))),
+        status: "ok",
         TIBI: maxTIBI,
         TIBIRescale: maxTIBI ? maxTIBI + 1 : undefined,
       });
@@ -281,6 +284,22 @@ years.forEach((year) => {
     console.log(
       `${year} Louvain after merged reciprocal+cafFob flows ${undirectedGraph.size} flows ${undirectedGraph.order} nodes`,
     );
+
+    // For each node paire n*n!, if we don't already have a trade edge (status ok), assign a new edge
+    // value = undefined
+    // TIBIRescale = 1
+    undirectedGraph.forEachNode((n1) => {
+      undirectedGraph
+        .filterNodes((n2) => !undirectedGraph.areNeighbors(n1, n2))
+        .forEach((n2) => {
+          undirectedGraph.addUndirectedEdge(n1, n2, {
+            observedTradeValues: undefined,
+            maxObservedTradeValues: undefined,
+            status: "missing",
+            TIBIRescale: 1,
+          });
+        });
+    });
 
     // find optimal resolution
     const weightAtts: (keyof OkEdgeAttributes)[] = ["maxObservedTradeValues", "TIBIRescale"];
@@ -321,6 +340,9 @@ years.forEach((year) => {
         nodeCommunityAttribute: `blockLouvain${capitalize(weightAtt)}`,
       });
     });
+
+    // remove missing trade data edges
+    undirectedGraph.filterEdges((_, atts) => atts.status === "missing").forEach((e) => undirectedGraph.dropEdge(e));
 
     // export as CSV
     const csvData: Record<string, string | number | undefined>[] = [];
