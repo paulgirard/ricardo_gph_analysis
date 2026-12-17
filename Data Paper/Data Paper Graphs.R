@@ -1043,3 +1043,303 @@ print(as.data.frame(tab_par_gph[, 1:10]))
 
 write.csv(tab_rep_gph, "Table GPH reporting(all) by continent and year.csv", row.names = FALSE)
 write.csv(tab_par_gph, "Table GPH partner(all) by continent and year.csv", row.names = FALSE)
+
+
+
+##Comparison with other datasets
+
+RICardodataset<-read.csv("~/Desktop/ricardo_gph_analysis/Data Paper/Total nb of bilateral flows.csv")
+
+tradhist <- read_excel("Datasets/FouquinHugot/TRADHIST_BITRADE_BITARIFF_1.xlsx")
+tradhist<-tradhist[tradhist$year<1939,]
+
+##Derives who is the reporting entity, the importer or the exporter?
+sort(unique(tradhist$year[tradhist$iso_o=="AUTHUN"]))#OK before 1919
+sort(unique(tradhist$year[tradhist$iso_d=="AUTHUN"]))#OK before 1919
+sort(unique(tradhist$year[tradhist$iso_o=="AUT"])) #OK after 1918
+sort(unique(tradhist$year[tradhist$iso_d=="AUT"]))#OK after 1918
+
+tradhist_source_reporter_iso <- read.csv(
+  "/Users/youssef/Desktop/ricardo_gph_analysis/Data Paper/Datasets/FouquinHugot/tradhist_source_reporter_iso.csv"
+) |>
+  dplyr::select(source_base, reporter_iso)
+
+n_avant <- nrow(tradhist)
+
+tradhist <- tradhist |>
+  dplyr::left_join(tradhist_source_reporter_iso, by = c("SOURCE_TF" = "source_base")) |>
+  dplyr::mutate(
+    reporter_iso = dplyr::case_when(
+      SOURCE_TF == "AUT STAT HANDELS" & year <= 1918 ~ "AUTHUN",
+      SOURCE_TF == "AUT STAT HANDELS"                ~ "AUT",
+      TRUE ~ reporter_iso
+    ),
+    reporter_status = dplyr::case_when(
+      reporter_iso == iso_d ~ "importer",
+      reporter_iso == iso_o ~ "exporter",
+      TRUE                  ~ "unknownorseeIPXP"
+    )
+  )
+
+stopifnot(nrow(tradhist) == n_avant)
+dplyr::count(tradhist, reporter_status)
+
+multi <- c("DOTS","GBRCOLO","FRACOLO","PRTCOLO","MITC","ITW","RIC")
+
+
+tradhist <- tradhist |>
+  dplyr::mutate(
+    src_raw = dplyr::coalesce(SOURCE_TF, ""),
+    base    = sub("_(IP|XP)$", "", src_raw),
+    suffix  = dplyr::case_when(
+      grepl("_IP$", src_raw) ~ "IP",
+      grepl("_XP$", src_raw) ~ "XP",
+      TRUE ~ NA_character_
+    ),
+    reporter_iso = dplyr::case_when(
+      base %in% multi & suffix == "IP" ~ iso_d,
+      base %in% multi & suffix == "XP" ~ iso_o,
+      TRUE ~ reporter_iso
+    ),
+    reporter_status = dplyr::case_when(
+      is.na(reporter_iso)   ~ "unknown",
+      reporter_iso == iso_d ~ "importer",
+      reporter_iso == iso_o ~ "exporter",
+      TRUE                  ~ "unknown"
+    )
+  )
+
+library(dplyr)
+library(ggplot2)
+
+# --- TRADHIST : comptage par année et statut du déclarant -------------------
+tr <- tradhist |>
+  filter(!is.na(FLOW), year >= 1827, year <= 1938) |>
+  count(year, reporter_status, name = "n_observations") |>
+  rename(categorie = reporter_status) |>
+  mutate(base = "TRADHIST")
+
+# --- RICardo : harmonisation des libellés -----------------------------------
+ric <- RICardodataset |>
+  filter(year >= 1827, year <= 1938) |>
+  mutate(categorie = case_match(categorie,
+                                "Imports" ~ "importer",
+                                "Exports" ~ "exporter"),
+         base = "RICardo")
+
+
+# --- Assemblage -------------------------------------------------------------
+lbl <- c(importer = "Importer-reported",
+         exporter = "Exporter-reported",
+         unknown  = "Unknown reporter")
+
+df <- bind_rows(tr, ric) |>
+  mutate(categorie = factor(lbl[categorie], levels = unname(lbl)))
+
+stopifnot(!any(is.na(df$categorie)))
+count(df, base, categorie)   # 5 lignes ok
+
+# --- Graphique --------------------------------------------------------------
+p <- ggplot(df, aes(year, n_observations, colour = categorie, linetype = base)) +
+  geom_line(linewidth = 0.6) +
+  labs(x = "Year", y = "Number of flows observed",
+       colour = "Reported by", linetype = "Dataset") +
+  scale_x_continuous(breaks = seq(1830, 1935, 5), expand = c(0, 0)) +
+  scale_y_continuous(breaks = seq(0, 8000, 500), expand = c(0, 0)) +
+  scale_colour_manual(values = c("Importer-reported" = "#316395",
+                                 "Exporter-reported" = "#b82e2e",
+                                 "Unknown reporter"  = "grey55")) +
+  theme_classic() +
+  theme(
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+    legend.position = "bottom"
+  )
+p
+ggsave("flows_by_year_tradhist_ricardo.png", p, width = 12, height = 6, dpi = 300)
+write.csv(df, "flows_by_year_tradhist_ricardo.csv", row.names = FALSE)
+
+
+##Creation d'un fichier avec toutes les sources utilisés par iso
+# 
+# library(dplyr)
+# library(tidyr)
+# 
+# path <- "/Users/youssef/Desktop/ricardo_gph_analysis/Data Paper/Datasets/FouquinHugot/tradhist_source_reporter_isowithdetail.csv"
+# 
+# multi <- c("DOTS","GBRCOLO","FRACOLO","PRTCOLO","MITC","ITW","RIC")
+# 
+# # ---- 1. table existante : une ligne par code candidat ----------------------
+# 
+# lookup <- read.csv(path)
+# 
+# lookup$reporter_iso[lookup$source_base == "AUT STAT HANDELS"] <- "AUT|AUTHUN"
+# lookup$reporter_iso[lookup$source_base %in% c("COW", "JACKS")]  <- "unknown"
+# 
+# lookup <- lookup |>
+#   separate_rows(reporter_iso, sep = "\\|") |>
+#   mutate(reporter_iso = trimws(reporter_iso))
+# 
+# # ---- 2. entites declarantes des sources suffixees, extraites de tradhist ----
+# 
+# reporters <- tradhist |>
+#   mutate(
+#     base   = sub("_(IP|XP)$", "", coalesce(SOURCE_TF, "")),
+#     suffix = case_when(grepl("_IP$", SOURCE_TF) ~ "IP",
+#                        grepl("_XP$", SOURCE_TF) ~ "XP"),
+#     reporter_iso = case_when(suffix == "IP" ~ iso_d,
+#                              suffix == "XP" ~ iso_o)
+#   ) |>
+#   filter(base %in% multi, !is.na(reporter_iso)) |>
+#   distinct(source_base = base, reporter_iso)
+# 
+# # ---- 3. fusion : les sources suffixees heritent du detail de leur base ------
+# 
+# detail <- lookup |>
+#   filter(source_base %in% multi) |>
+#   select(-reporter_iso) |>
+#   distinct()
+# 
+# reporters <- reporters |>
+#   left_join(detail, by = "source_base")
+# 
+# lookup <- lookup |>
+#   filter(!source_base %in% multi) |>
+#   bind_rows(reporters) |>
+#   arrange(source_base, reporter_iso)
+# 
+# # ---- 4. recalcul des annees et du nombre d'observations sur tradhist -------
+# 
+# stats <- tradhist |>
+#   mutate(
+#     base    = sub("_(IP|XP)$", "", coalesce(SOURCE_TF, "")),
+#     key_iso = coalesce(reporter_iso, "unknown")
+#   ) |>
+#   filter(!is.na(FLOW)) |>
+#   group_by(source_base = base, reporter_iso = key_iso) |>
+#   summarise(first_year   = min(year),
+#             last_year    = max(year),
+#             observations = n(),
+#             .groups = "drop")
+# 
+# lookup <- lookup |>
+#   select(-share_iso_d, -share_iso_o, -first_year, -last_year, -observations) |>
+#   left_join(stats, by = c("source_base", "reporter_iso"))
+# 
+# write.csv(lookup, "Datasets/FouquinHugot/detailssourcesbyentity.csv", row.names = FALSE)
+# 
+# filter(lookup, is.na(observations))
+# count(lookup, source_base) |> arrange(desc(n))
+
+# gph <- read.csv("/Users/youssef/Desktop/ricardo_gph_analysis/external data/GeoPolHist_entities.csv")
+# names(gph)   # verifier les noms exacts avant la jointure
+# 
+# path <- "/Users/youssef/Desktop/ricardo_gph_analysis/Data Paper/Datasets/FouquinHugot/detailssourcesbyentitycomplete.csv"
+# lookup <- read.csv(path)
+# 
+# lookup <- lookup |>
+#   select(-GPH_entity) |>
+#   left_join(gph |> select(GPH_code, GPH_entity = GPH_name),
+#             by = "GPH_code")
+# 
+# write.csv(lookup, path, row.names = FALSE)
+# 
+# filter(lookup, !is.na(GPH_code), GPH_code != "", is.na(GPH_entity))
+# 
+# path <- "/Users/youssef/Desktop/ricardo_gph_analysis/Data Paper/Datasets/FouquinHugot/detailssourcesbyentitycomplete.csv"
+# lookup <- read.csv(path)
+# lookup <- relocate(lookup, GPH_entity, .after = GPH_code)
+# write.csv(lookup, path, row.names = FALSE)
+
+##Nb de reporters distincts par année : TRADHIST vs RICardo
+
+rep_tr <- tradhist |>
+  filter(!is.na(FLOW), year >= 1827, year <= 1938,
+         !is.na(reporter_iso), reporter_iso != "unknown") |>
+  group_by(year) |>
+  summarise(n_reporters = n_distinct(reporter_iso), .groups = "drop") |>
+  mutate(base = "TRADHIST")
+
+rep_ric <- RICardocleannoworld |>
+  filter(year >= 1827, year <= 1938) |>
+  group_by(year) |>
+  summarise(n_reporters = n_distinct(reporting), .groups = "drop") |>
+  mutate(base = "RICardo")
+
+df_rep <- bind_rows(rep_tr, rep_ric)
+
+p_rep <- ggplot(df_rep, aes(x = year, y = n_reporters, colour = base)) +
+  geom_line(linewidth = 0.6) +
+  geom_point(size = 0.6) +
+  labs(x = "Year", y = "Number of distinct reporting entities",
+       colour = "Dataset") +
+  scale_x_continuous(breaks = seq(1830, 1935, 5), expand = c(0, 0)) +
+  scale_y_continuous(breaks = scales::pretty_breaks(n = 10), expand = c(0, 0)) +
+  scale_colour_manual(values = c("TRADHIST" = "#316395",
+                                 "RICardo"  = "#b82e2e")) +
+  theme_classic() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+        legend.position = "bottom")
+
+p_rep
+
+ggsave("Fig reporters per year TRADHIST vs RICardo.png", p_rep,
+       width = 12, height = 6, dpi = 300)
+write.csv(df_rep, "reporters per year TRADHIST vs RICardo.csv", row.names = FALSE)
+
+#Import world share RIC vs TradHist
+
+ft_world <- readxl::read_excel("FT/world_1800_1938_FTWTHD_201710_v01.xlsx",
+                               sheet = "World Import (YG)")
+rate_usd <- RICardoclean |>
+  filter(reporting == "United States of America", !is.na(rate)) |>
+  distinct(year, rate)
+
+count(rate_usd, year) |> filter(n > 1)   # doit etre vide
+
+ft_world <- ft_world |>
+  rename(world_imports_musd = `World Import (million dollars current)`) |>
+  left_join(rate_usd, by = "year") |>
+  mutate(pounds = (world_imports_musd / rate) * 1e6)
+
+filter(ft_world, is.na(pounds))          # annees sans taux
+
+# --- numerateurs : imports seulement, en livres courantes -------------------
+
+num_ric <- RICardocleannoworld |>
+  filter(year >= 1827, year <= 1938, expimp == "Imp") |>
+  mutate(pounds = (flow * unit) / rate) |>
+  group_by(year) |>
+  summarise(value = sum(pounds, na.rm = TRUE), .groups = "drop") |>
+  mutate(base = "RICardo")
+
+num_tr <- tradhist |>
+  filter(!is.na(FLOW), year >= 1827, year <= 1938,
+         reporter_status == "importer") |>
+  group_by(year) |>
+  summarise(value = sum(FLOW, na.rm = TRUE), .groups = "drop") |>
+  mutate(base = "TRADHIST")
+
+# --- part du total mondial FT ----------------------------------------------
+
+df_share <- bind_rows(num_ric, num_tr) |>
+  left_join(select(ft_world, year, ft_pounds = pounds), by = "year") |>
+  mutate(share = 100 * value / ft_pounds)
+
+p_share <- ggplot(df_share, aes(year, share, colour = base)) +
+  geom_line(linewidth = 0.6) +
+  geom_hline(yintercept = 100, linewidth = 0.3, linetype = "dashed") +
+  labs(x = "Year", y = "Share of Federico-Tena world imports (per cent)",
+       colour = "Dataset") +
+  scale_x_continuous(breaks = seq(1830, 1935, 5), expand = c(0, 0)) +
+  scale_y_continuous(breaks = scales::pretty_breaks(n = 10)) +
+  scale_colour_manual(values = c("TRADHIST" = "#316395",
+                                 "RICardo"  = "#b82e2e")) +
+  theme_classic() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+        legend.position = "bottom")
+
+p_share
+
+ggsave("Fig import coverage vs Federico-Tena.png", p_share,
+       width = 12, height = 6, dpi = 300)
+write.csv(df_share, "import coverage vs Federico-Tena.csv", row.names = FALSE)
