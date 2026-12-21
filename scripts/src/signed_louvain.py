@@ -44,11 +44,9 @@ flow_file_headers = [
 ]
 
 
+def process_year(year):
 
-if __name__ == "__main__":
-    # read undirected TIBI weighted networks
-
-    for year in range(1833, 2026, 20):
+    
         flowCsvFilePath = join("../../results/communities/louvain", f"{year}.csv")
         if exists(flowCsvFilePath):
             print(year)
@@ -82,7 +80,7 @@ if __name__ == "__main__":
             res = apply_signed_louvain_ambiguity(
                 graph,
                 resolution_grid=[d / 20 for d in range(1, 26)],  # 0.1..1.25, pas 0.05
-                n_seeds=30,
+                n_seeds=20,
                 weight="TIBI",
                 k=2, masks=[False, True],
                 consider_empty_community=True,
@@ -164,3 +162,11 @@ if __name__ == "__main__":
                 json.dump(gephiLiteFile, f)
         else:
             print(f'file {flowCsvFilePath} does not exist')
+
+
+if __name__ == "__main__":
+    # read undirected TIBI weighted networks
+    from concurrent.futures import ProcessPoolExecutor
+    years =  range(1833, 2026)
+    with ProcessPoolExecutor(max_workers=16) as ex:
+        list(ex.map(process_year, years))
